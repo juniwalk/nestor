@@ -23,6 +23,7 @@ use JuniWalk\Nestor\Interfaces\ParamsProvider;
 use JuniWalk\Nestor\Interfaces\TargetProvider;
 use JuniWalk\ORM\Entity\Interfaces\Identified;
 use JuniWalk\Utils\Format;
+use LogicException;
 use Nette\Security\IIdentity as Identity;
 use Nette\Security\User as LoggedInUser;
 use ReflectionClass;
@@ -167,9 +168,14 @@ class ActivitySubscriber implements EventSubscriber
 
 		$this->items[$hash] = [$target, $action, $changes, null];
 
-		if ($target instanceof Identified && $target->isIdAvailable()) {
-			$this->items[$hash][3] = $target->getId();
-			return;
+		try {
+			// ? Object::isIdAvailable can throw exception when it is not supported
+			if ($target instanceof Identified && $target->isIdAvailable()) {
+				$this->items[$hash][3] = $target->getId();
+				return;
+			}
+
+		} catch (LogicException) {
 		}
 
 		try {
